@@ -473,3 +473,54 @@ def test_yield_from_case_if(x):
             print(f"A {out}")
         case _:
             print("B")
+
+
+def test_as_on_wildcard_in_mapping(x):
+    """
+    >>> test_as_on_wildcard_in_mapping({"a": 1, "b": 2})
+    (1, {'b': 2})
+    >>> test_as_on_wildcard_in_mapping({"b": 2})
+    """
+    match x:
+        case {"a": _ as y, **rest}:
+            return y, rest
+
+
+def test_nested_functions(x):
+    """
+    >>> test_nested_functions([1, 2])
+    [1, 2]
+    >>> test_nested_functions({"a": 3})
+    (3, 'a')
+    >>> test_nested_functions({"a": 3, "b": 4})
+    [3, 5]
+    >>> test_nested_functions("abc")
+    'abc'
+    >>> test_nested_functions(1)
+    'simple'
+    >>> test_nested_functions(5)
+    ('C', 5)
+    """
+    match x:
+        case 1:
+            return (lambda: "simple")()
+        case [y, z]:
+            def gen():
+                yield y
+                yield z
+            return list(gen())
+        case {"a": y, **rest} if any(r > y for r in rest.values()):
+            return [y, *(r + 1 for r in rest.values())]
+        case {"a": y}:
+            return (lambda arg="a": (y, arg))()
+        case str(y):
+            def outer():
+                match [y]:
+                    case [inner]:
+                        return (lambda: inner)()
+            return outer()
+        case int() as y if (lambda: y > 4)():
+            class C:
+                def method(self):
+                    return type(self).__name__, y
+            return C().method()

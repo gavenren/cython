@@ -139,6 +139,16 @@ class MatchNode(StatNode):
         self.subject.generate_disposal_code(code)
         self.subject.free_temps(code)
 
+    def generate_function_definitions(self, env, code):
+        self.subject.generate_function_definitions(env, code)
+        for c in self.cases:
+            c.generate_function_definitions(env, code)
+
+    def annotate(self, code):
+        self.subject.annotate(code)
+        for c in self.cases:
+            c.annotate(code)
+
 
 class MatchCaseBaseNode(Node):
     """
@@ -253,6 +263,16 @@ class MatchCaseNode(Node):
         code.putln("} /* pattern */")
         code.put_label(end_of_case_label)
 
+    def generate_function_definitions(self, env, code):
+        if self.guard:
+            self.guard.generate_function_definitions(env, code)
+        self.body.generate_function_definitions(env, code)
+
+    def annotate(self, code):
+        if self.guard:
+            self.guard.annotate(code)
+        self.body.annotate(code)
+
 
 class SubstitutedMatchCaseNode(MatchCaseBaseNode):
     # body  - Node -  The (probably) if statement that it's replaced with
@@ -273,6 +293,12 @@ class SubstitutedMatchCaseNode(MatchCaseBaseNode):
 
     def generate_execution_code(self, code, end_label):
         self.body.generate_execution_code(code)
+
+    def generate_function_definitions(self, env, code):
+        self.body.generate_function_definitions(env, code)
+
+    def annotate(self, code):
+        self.body.annotate(code)
 
 
 class PatternNode(Node):
@@ -1135,7 +1161,8 @@ class MatchMappingPatternNode(PatternNode):
         assert self.subject_temps is None  # already calculated
         subject_temps = []
         for pattern in self.value_patterns:
-            if pattern.is_match_and_assign_pattern and not pattern.target:
+            if pattern.is_irrefutable() and not pattern.get_targets():
+                # Nothing to do - subject isn't used
                 subject_temps.append(None)
             else:
                 subject_temps.append(
