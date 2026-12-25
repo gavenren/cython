@@ -49,3 +49,12 @@ def gh3951():
     ('-----', b'-----')
     """
     return "-"*5, b"-"*5
+
+
+def charptr_times_int(int n, m: int):
+    """
+    >>> charptr_times_int(2, 3)
+    (b'abab', b'abab', b'ababab', b'ababab')
+    """
+    cdef const char* s = b"ab"
+    return s * n, n * s, s * m, m * s

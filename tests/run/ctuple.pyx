@@ -273,6 +273,33 @@ def test_mul_to_ctuple((int, int) ab, int c):
     result: tuple[cython.int, cython.int, cython.int, cython.int] = ab * c
     return result
 
+def test_mul_pyint((int, double) ab, c: int):
+    """
+    >>> test_mul_pyint((1, 2.5), 2)
+    ((1, 2.5, 1, 2.5), (1, 2.5, 1, 2.5))
+    >>> test_mul_pyint((1, 2.5), 0)
+    ((), ())
+    """
+    return ab * c, c * ab
+
+def test_mul_divmod(int a, int b, c: int):
+    """
+    >>> test_mul_divmod(100, 7, 2)
+    ((14, 2, 14, 2), (14, 2, 14, 2))
+    """
+    return divmod(a, b) * c, c * divmod(a, b)
+
+def test_mul_inferred(int a, int b, int c):
+    """
+    >>> test_mul_inferred(100, 7, 2)
+    ((14, 2, 14, 2), (14, 2, 14, 2), (14, 2, 14, 2))
+    """
+    ab = divmod(a, b)
+    left = c * ab
+    right = ab * c
+    ab *= c
+    return ab, left, right
+
 def test_unop((int, int) ab):
     """
     >>> test_unop((1, 2))

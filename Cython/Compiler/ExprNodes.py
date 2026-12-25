@@ -8813,7 +8813,7 @@ class SequenceNode(ExprNode):
                 c_mult = mult_factor.result()
                 if (isinstance(mult_factor.constant_result, int) and
                         mult_factor.constant_result > 0):
-                    size_factor = ' * %s' % mult_factor.constant_result
+                    size_factor = ' * %s' % int(mult_factor.constant_result)  # might be 'True'
                 elif mult_factor.type.signed:
                     size_factor = ' * ((%s<0) ? 0:%s)' % (c_mult, c_mult)
                 else:
@@ -13342,10 +13342,16 @@ class MulNode(NumBinopNode):
     def analyse_types(self, env):
         self.operand1 = self.operand1.analyse_types(env)
         self.operand2 = self.operand2.analyse_types(env)
-        self.is_sequence_mul = self.calculate_is_sequence_mul()
+        self.is_sequence_mul = self.is_sequence_mul_types(self.operand1.type, self.operand2.type)
 
         # TODO: we could also optimise the case of "[...] * 2 * n", i.e. with an existing 'mult_factor'
         if self.is_sequence_mul:
+            # C tuples and C strings must become Python objects to multiply them.
+            if self.operand1.type.is_ctuple or self.operand1.type.is_string:
+                self.operand1 = self.operand1.coerce_to_pyobject(env)
+            elif self.operand2.type.is_ctuple or self.operand2.type.is_string:
+                self.operand2 = self.operand2.coerce_to_pyobject(env)
+
             operand1 = self.operand1
             operand2 = self.operand2
             if operand1.is_sequence_constructor and operand1.mult_factor is None:
@@ -13363,16 +13369,15 @@ class MulNode(NumBinopNode):
     def is_builtin_seqmul_type(type):
         return type.is_builtin_type and type.is_builtin_sequence and not type.is_pymemoryview_type
 
-    def calculate_is_sequence_mul(self):
-        type1 = self.operand1.type
-        type2 = self.operand2.type
+    @classmethod
+    def is_sequence_mul_types(cls, type1, type2):
         if type1.is_pyint_type or type1.is_int:
             # normalise to (X * int)
             type1, type2 = type2, type1
         if type2.is_pyint_type or type2.is_int:
             if type1.is_string or type1.is_ctuple:
                 return True
-            if self.is_builtin_seqmul_type(type1):
+            if cls.is_builtin_seqmul_type(type1):
                 return True
         return False
 
@@ -13384,16 +13389,12 @@ class MulNode(NumBinopNode):
 
     def coerce_operands_to_pyobjects(self, env):
         if self.is_sequence_mul:
-            # Keep operands as they are, but ctuples must become Python tuples to multiply them.
-            if self.operand1.type.is_ctuple:
-                self.operand1 = self.operand1.coerce_to_pyobject(env)
-            elif self.operand2.type.is_ctuple:
-                self.operand2 = self.operand2.coerce_to_pyobject(env)
+            # Keep operands as they are.
             return
         super().coerce_operands_to_pyobjects(env)
 
     def is_py_operation_types(self, type1, type2):
-        return self.is_sequence_mul or super().is_py_operation_types(type1, type2)
+        return self.is_sequence_mul_types(type1, type2) or super().is_py_operation_types(type1, type2)
 
     def py_operation_function(self, code):
         if self.is_sequence_mul:

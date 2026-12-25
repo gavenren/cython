@@ -168,3 +168,11 @@ def complicated_cint_times_list(n: cython.int):
     print(b)
     print(c)
     print(d)
+
+
+def bool_times_sequence():
+    """
+    >>> bool_times_sequence()
+    ([1, 2], (1, 2), [])
+    """
+    return True * [1, 2], (1, 2) * True, False * [1, 2]
