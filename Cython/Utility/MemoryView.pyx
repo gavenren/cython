@@ -599,7 +599,7 @@ cdef class memoryview:
     @property
     def T(self):
         cdef _memoryviewslice result = memoryview_copy(self)
-        transpose_memslice(&result.from_slice)
+        transpose_memslice(&result.from_slice, self.view.ndim)
         return result
 
     @property
@@ -925,9 +925,8 @@ cdef char *pybuffer_index(Py_buffer *view, char *bufp, Py_ssize_t index,
 ### Transposing a memoryviewslice
 #
 @cname('__pyx_memslice_transpose')
-cdef int transpose_memslice({{memviewslice_name}} *memslice) except -1 nogil:
-    cdef int ndim = memslice.memview.view.ndim
-
+cdef int transpose_memslice({{memviewslice_name}} *memslice, int ndim) except -1 nogil:
+    # Note that the slice can have less dimensions than the underlying "memslice.memview".
     cdef Py_ssize_t *shape = memslice.shape
     cdef Py_ssize_t *strides = memslice.strides
 
@@ -1343,8 +1342,8 @@ cdef int memoryview_copy_contents({{memviewslice_name}} src,
     if order == 'F' == get_best_order(&dst, ndim):
         # see if both slices have Fortran order, transpose them to match our
         # C-style indexing order
-        transpose_memslice(&src)
-        transpose_memslice(&dst)
+        transpose_memslice(&src, ndim)
+        transpose_memslice(&dst, ndim)
 
     refcount_copying(&dst, dtype_is_object, ndim, inc=False)
     copy_strided_to_strided(&src, &dst, ndim, itemsize)

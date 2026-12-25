@@ -92,7 +92,7 @@ cdef inline bint memoryview_check(object o) noexcept:
     return isinstance(o, memoryview)
 
 @cname('__pyx_memslice_transpose')
-cdef int transpose_memslice({{memviewslice_name}} *memslice) except -1 nogil
+cdef int transpose_memslice({{memviewslice_name}} *memslice, int ndim) except -1 nogil
 
 @cname('__pyx_memoryview_fromslice')
 cdef memoryview_fromslice({{memviewslice_name}} memviewslice,

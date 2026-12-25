@@ -2578,3 +2578,54 @@ def test_local_in_generator_expression(a, initialize, execute_now):
         return any(ai > 3 for ai in a_view)
     else:
         return (ai > 3 for ai in a_view)
+
+
+cdef list slice_to_list(int[:, :] m):
+    cdef Py_ssize_t i, j
+    return [[m[i, j] for j in range(m.shape[1])] for i in range(m.shape[0])]
+
+@testcase
+def test_transpose_slice_of_larger_buffer(int i):
+    """
+    >>> test_transpose_slice_of_larger_buffer(0)
+    [[0, 4, 8], [1, 5, 9], [2, 6, 10], [3, 7, 11]]
+    [[0, 12], [1, 13], [2, 14], [3, 15]]
+    (4, 3, 2)
+    >>> test_transpose_slice_of_larger_buffer(1)
+    [[12, 16, 20], [13, 17, 21], [14, 18, 22], [15, 19, 23]]
+    [[4, 16], [5, 17], [6, 18], [7, 19]]
+    (4, 3, 2)
+    """
+    cdef int[:, :, ::1] m = array((2, 3, 4), sizeof(int), 'i')
+    cdef Py_ssize_t k
+    for k in range(24):
+        (&m[0, 0, 0])[k] = k
+
+    first = m[i]
+    print(slice_to_list(first.T))
+    print(slice_to_list(m[:, i].T))
+    transposed = m.T
+    print((transposed.shape[0], transposed.shape[1], transposed.shape[2]))
+
+@testcase
+def test_transpose_with_new_axis():
+    """
+    >>> test_transpose_with_new_axis()
+    (3, 1)
+    """
+    cdef int[::1] m = array((3,), sizeof(int), 'i')
+    transposed = m[None, :].T
+    return transposed.shape[0], transposed.shape[1]
+
+@testcase
+def test_assign_fortran_slice_of_larger_buffer():
+    """
+    >>> test_assign_fortran_slice_of_larger_buffer()
+    [[1, 0, 3, 0], [2, 0, 4, 0]]
+    """
+    cdef int[::1, :, :] m = array((2, 4, 3), sizeof(int), 'i', mode='fortran')
+    cdef int[::1, :] n = array((2, 2), sizeof(int), 'i', mode='fortran')
+    m[...] = 0
+    n[0, 0], n[1, 0], n[0, 1], n[1, 1] = 1, 2, 3, 4
+    m[:, ::2, 1] = n
+    return slice_to_list(m[:, :, 1])

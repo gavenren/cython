@@ -8285,7 +8285,7 @@ class AttributeNode(ExprNode):
                         self.is_memslice_transpose = True
                         self.is_temp = True
                         self.use_managed_ref = True
-                        self.type = self.obj.type.transpose(self.pos)
+                        self.type = obj_type.transpose(self.pos)
                         return
                     else:
                         obj_type.declare_attribute(self.attribute, env, self.pos)
@@ -8480,7 +8480,7 @@ class AttributeNode(ExprNode):
                 code.put_incref_memoryviewslice(self.result(), self.type,
                                 have_gil=True)
 
-                T = "__pyx_memslice_transpose(&%s)" % self.result()
+                T = f"__pyx_memslice_transpose(&{self.result()}, {self.type.ndim})"
                 code.putln(code.error_goto_if_neg(T, self.pos))
             elif self.initialized_check:
                 code.putln(
