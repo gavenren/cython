@@ -102,3 +102,68 @@ def eq_if_statement_semi_optimized2(a, b, c):
         return True
     else:
         return False
+
+
+def string_comparison_then_c_value(str s, int i, double f):
+    """
+    >>> string_comparison_then_c_value("abc", 1, 1.0)
+    (False, False, True, True, True)
+    >>> string_comparison_then_c_value("xyz", 1, 1.0)
+    (False, False, False, True, False)
+    """
+    # The first comparison uses an optimised string function,
+    # the others must not use the C numbers as object pointers.
+    return (
+        "a" == s[:1] == 1,
+        s[:1] == "a" == i,
+        "a" == s[:1] != f,
+        "a" in s in ("abc", i, "xyz") or s[0] in s != i,
+        "a" in s != i == 1.0 != s,
+    )
+
+
+def string_comparison_then_c_value_if(str s, int i):
+    """
+    >>> string_comparison_then_c_value_if("abc", 1)
+    2
+    >>> string_comparison_then_c_value_if("xyz", 1)
+    3
+    """
+    if "a" == s[:1] == i:
+        return 1
+    elif "a" == s[:1] != i:
+        return 2
+    return 3
+
+
+def dict_contains_then_c_value(dict d, set s, int i):
+    """
+    >>> dict_contains_then_c_value({1: 2}, {1}, 1)
+    (True, False, True, False)
+    >>> dict_contains_then_c_value({}, set(), 1)
+    (False, False, False, False)
+    """
+    return i in d != i, i in d == i, i in s != 5, i in s == 5
+
+
+def number_comparison_then_contains(bytes b, str s, int i):
+    """
+    >>> number_comparison_then_contains(b"abc", "abc", 97)
+    (True, True, True, False)
+    >>> number_comparison_then_contains(b"xyz", "xyz", 97)
+    (False, False, False, False)
+    """
+    return i == b[0] in b, "a" == s[0] in "a", 0 < b[0] in (1, 97), i == b[0] not in b
+
+
+def number_comparison_then_contains_number(bytes b, int i):
+    """
+    >>> number_comparison_then_contains_number(b"abc", 5)
+    False
+    >>> number_comparison_then_contains_number(b"abc", 97)
+    TypeError
+    """
+    try:
+        return i == b[0] in i
+    except TypeError:
+        print("TypeError")

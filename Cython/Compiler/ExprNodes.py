@@ -14363,7 +14363,10 @@ class CmpNode:
         new_common_type = None
 
         # try to use numeric comparisons where possible
-        if type1.is_complex or type2.is_complex:
+        if self.operator in ('in', 'not_in') and not self.is_ptr_contains():
+            # containment tests in a chain always need objects
+            new_common_type = py_object_type
+        elif type1.is_complex or type2.is_complex:
             if (op not in ('==', '!=')
                     and (type1.is_complex or type1.is_numeric)
                     and (type2.is_complex or type2.is_numeric)):
@@ -14755,6 +14758,9 @@ class PrimaryCmpNode(ExprNode, CmpNode):
             common_type = None
             self.operand1 = operand1  # coerced appropriately
             self.is_temp = True  # error return
+            if self.cascade:
+                # 'operand2' is a Python object here, so the rest of the chain must also compare objects.
+                self.cascade.coerce_operands_to_pyobjects(env)
         elif self.operator in ('in', 'not_in'):
             common_type = py_object_type
             self.is_temp = True  # owned reference
