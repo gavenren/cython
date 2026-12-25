@@ -5332,7 +5332,13 @@ def c_tuple_type(components):
         # should never end up in code but should be unique
         cname = f"<dummy fused ctuple {components!r}>"
     else:
-        cname = Naming.ctuple_type_prefix + type_list_identifier(components)
+        # 'bint' and 'int' are the same type in C, but their tuples must have different names
+        # because they convert differently from and to Python objects.
+        component_identifiers = [
+            type_identifier(c, pyrex=isinstance(c.cv_base_type if c.is_cv_qualified else c, CBIntType))
+            for c in components
+        ]
+        cname = Naming.ctuple_type_prefix + cap_length('__and_'.join(component_identifiers))
     ctuple_type = CTupleType(cname, components)
     return ctuple_type
 

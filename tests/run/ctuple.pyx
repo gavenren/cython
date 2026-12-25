@@ -297,3 +297,54 @@ def test_fused():
     (2.0, 2.0, 2.0)
     """
     return two_fused(1.0), three_fused(2.0)
+
+
+cdef (int, bint) int_and_bint(int x):
+    return x, x > 3
+
+cdef (int, int) int_and_int(int x):
+    return x, x + 3
+
+cdef (int, (bint, int)) nested_bint(int x):
+    return x, (x > 3, x)
+
+cdef (int, (int, int)) nested_int(int x):
+    return x, (x + 3, x)
+
+def test_bint_is_not_int(int x):
+    """
+    >>> test_bint_is_not_int(5)
+    (5, True)
+    (5, 8)
+    (5, (True, 5))
+    (5, (8, 5))
+    """
+    print(int_and_bint(x))
+    print(int_and_int(x))
+    print(nested_bint(x))
+    print(nested_int(x))
+
+def test_bint_is_not_int_inferred(int x):
+    """
+    >>> test_bint_is_not_int_inferred(5)
+    (True, 2.5)
+    (5, 2.5)
+    8
+    """
+    a = (x > 3, 2.5)
+    b = (x, 2.5)
+    print(a)
+    print(b)
+    print((2.5, x + 3)[1])
+
+def test_bint_from_python(x):
+    """
+    >>> test_bint_from_python((2, 4))
+    ((True, 4), (2, 4))
+    >>> test_bint_from_python(([], 4))
+    Traceback (most recent call last):
+    TypeError: an integer is required
+    """
+    cdef (bint, int) a = x
+    cdef (int, int) b = x
+    return a, b
