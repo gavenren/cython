@@ -4868,16 +4868,18 @@ class ConstantFolding(Visitor.VisitorTransform, SkipDeclarations):
                     # Precision is not allowed for integers in format(), but ok in %-formatting.
                     can_be_optimised = False
                 elif format_type in 'ars':
-                    format_spec = format_spec[:-1]
+                    # ' ' and '0' have no effect on string formatting.
+                    format_spec = format_spec[:-1].lstrip(' 0')
                     conversion_char = format_type
-                    if format_spec.startswith('0'):
-                        format_spec = '>' + format_spec[1:]  # right-alignment '%05s' spells '{:>5}'
+                    if format_spec[:1].isdigit():
+                        format_spec = '>' + format_spec  # right-alignment '%5s' spells '{:>5}'
                 elif format_type == 'd':
                     # '%d' formatting supports float, but '{obj:d}' does not => convert to int first.
                     conversion_char = 'd'
 
                 if format_spec.startswith('-'):
-                    format_spec = '<' + format_spec[1:]  # left-alignment '%-5s' spells '{:<5}'
+                    # left-alignment '%-5s' spells '{:<5}', and '-' overrides '0'
+                    format_spec = '<' + format_spec.lstrip('-0')
 
                 substrings.append(ExprNodes.FormattedValueNode(
                     arg.pos, value=arg,
@@ -4910,10 +4912,14 @@ class ConstantFolding(Visitor.VisitorTransform, SkipDeclarations):
         if node.format_spec is not None and node.format_spec.is_string_literal and not node.format_spec.value:
             node.format_spec = None
         if node.format_spec is None and node.value.has_constant_result() and isinstance(node.value.constant_result, int):
-            value = EncodedString(str(node.value.constant_result))
+            constant_result = node.value.constant_result
+            if conversion_char == 'd':
+                # '%d' formats True/False as 1/0.
+                constant_result = int(constant_result)
+            value = EncodedString(str(constant_result))
             return ExprNodes.UnicodeNode(node.value.pos, value=value)
         if node.format_spec is None and conversion_char == 's':
-            if node.value.is_string_literal:
+            if isinstance(node.value, ExprNodes.UnicodeNode):
                 return node.value
         return node
 

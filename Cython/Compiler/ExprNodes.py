@@ -4021,7 +4021,9 @@ class FormattedValueNode(ExprNode):
     def analyse_types(self, env):
         self.value = self.value.analyse_types(env)
         resolved_type = self.value.type.resolve()
-        if not self.format_spec or self.format_spec.is_string_literal:
+        # A format spec that follows a conversion applies to the resulting string, not to the C value.
+        formats_string = self.format_spec and self.conversion_char and self.conversion_char != 'd'
+        if not formats_string and (not self.format_spec or self.format_spec.is_string_literal):
             c_format_spec = self.format_spec.value if self.format_spec else resolved_type.default_format_spec
             if self.value.type.can_coerce_to_pystring(env, format_spec=c_format_spec):
                 self.c_format_spec = c_format_spec

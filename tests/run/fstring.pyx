@@ -464,6 +464,40 @@ def format_bool(bint x):
     return f'{x}', f'{True}', f'{x == 2}', f'{2 > 3}'
 
 
+def format_padded_conversions(int i, bint b, double d, Py_UCS4 u):
+    """
+    >>> for s in format_padded_conversions(5, True, 1.5, 'x'): print(s)
+    |5    |    5|50000|5    |
+    |True |True |  True  |
+    |1.5  |  1.5|
+    |x    |'x'  |
+    |5    |True |  True|
+    """
+    return [
+        f"|{i!s:5}|{i!s:>5}|{i!s:05}|{i!r:5}|",
+        f"|{b!s:5}|{b!r:5}|{b!a:^8}|",
+        f"|{d!s:5}|{d!r:>5}|",
+        f"|{u!s:5}|{u!r:5}|",
+        f"|{5!s:5}|{True!s:5}|{True!r:>6}|",
+    ]
+
+
+def format_bytes_literals(x):
+    """
+    >>> for s in format_bytes_literals(1): print(s)
+    b'abc'
+    b'abc'b'def'
+    b'abc'-1
+    b'abc'1
+    """
+    return [
+        f"{b'abc'}",
+        f"{b'abc'}{b'def'}",
+        f"{b'abc'}-{x}",
+        f"{b'abc'!r}{x}",
+    ]
+
+
 def format_c_values(Py_UCS4 uchar, Py_UNICODE pyunicode):
     """
     >>> s, s1, s2, s3 = format_c_values(b'A'.decode('ascii'), b'X'.decode('ascii'))
