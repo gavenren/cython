@@ -536,6 +536,10 @@ def find_spanning_type(type1, type2):
         # type inference can break the coercion back to a Python bool
         # if it returns an arbitrary int type here
         return py_object_type
+    elif type1.is_unicode_char != type2.is_unicode_char:
+        # Unicode characters are C integers, but they are strings in Python.
+        str_type = Builtin.unicode_type
+        return str_type if type1 is str_type or type2 is str_type else py_object_type
     else:
         result_type = PyrexTypes.spanning_type(type1, type2)
     if result_type in (PyrexTypes.c_double_type, PyrexTypes.c_float_type,

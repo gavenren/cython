@@ -1238,3 +1238,80 @@ def resolve_circular_dependencies(ints: list[int]):
 
     print(typeof(i_state))
     return i_state
+
+
+def characters_and_numbers(str s, bytes b):
+    """
+    >>> for result in characters_and_numbers("ab", b"ab"): print(result)
+    ('a', 2)
+    ('a', 2.5)
+    ('a', 97, 'a')
+    ['a', 'b', 0, 1]
+    ['a', 'b', 97, 98]
+    ['A', 'B', 5]
+    """
+    # Characters are inferred as C integers, but must not turn into numbers.
+    c1 = s[0]
+    first = c1
+    c1 = len(s)
+    yield first, c1
+
+    c2 = s[0]
+    first = c2
+    c2 = 2.5
+    yield first, c2
+
+    c3 = s[0]
+    first = c3
+    c3 = b[0]
+    second = c3
+    c3 = s[0]
+    yield first, second, c3
+
+    result = []
+    for c4 in s:
+        result.append(c4)
+    for c4 in range(2):
+        result.append(c4)
+    yield result
+
+    result = []
+    for c5 in s:
+        result.append(c5)
+    for c5 in b:
+        result.append(c5)
+    yield result
+
+    result = []
+    c6 = 5
+    for c6 in s.upper():
+        result.append(c6)
+    c6 = int("5")
+    result.append(c6)
+    yield result
+
+
+def characters_only(str s):
+    """
+    >>> characters_only("abc")
+    2
+    """
+    count = 0
+    for c in s:
+        count += c == 'a'
+    for c in "xyz":
+        count += c == 'x'
+    assert typeof(c) == "Py_UCS4", typeof(c)
+    return count
+
+
+def characters_and_strings(str s):
+    """
+    >>> characters_and_strings("abc")
+    ('a', 'abcabc')
+    """
+    c = s[0]
+    first = c
+    c = s + s
+    assert typeof(c) == "str object", typeof(c)
+    return first, c
