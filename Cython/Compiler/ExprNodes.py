@@ -13441,6 +13441,7 @@ class DivNode(NumBinopNode):
     truedivision = None   # == "unknown" if operator == '/'
     ctruedivision = False
     cdivision_warnings = False
+    py_float_floordiv = False  # use Python semantics for '//' on C floats
     zerodivision_check = None
 
     def find_compile_time_binary_operator(self, op1, op2):
@@ -13535,7 +13536,13 @@ class DivNode(NumBinopNode):
                     or self.type.is_float
                     or ((self.type.is_numeric or self.type.is_enum) and not self.type.signed)
                 )
-            if not self.cdivision:
+            if (self.type.is_float and self.operator == '//'
+                    and not code.globalstate.directives['cdivision']):
+                self.py_float_floordiv = True
+                code.globalstate.use_utility_code(
+                    UtilityCode.load_cached("DivFloat", "CMath.c").specialize(
+                        self.type, math_h_modifier=self.type.math_h_modifier))
+            elif not self.cdivision:
                 code.globalstate.use_utility_code(
                     UtilityCode.load_cached("DivInt", "CMath.c").specialize(self.type))
         NumBinopNode.generate_evaluation_code(self, code)
@@ -13611,7 +13618,9 @@ class DivNode(NumBinopNode):
         op1 = self.operand1.result()
         op2 = self.operand2.result()
 
-        if self.type.is_float and self.operator == '//':
+        if self.py_float_floordiv:
+            return f"__Pyx_div_{self.type.specialization_name()}({op1}, {op2})"
+        elif self.type.is_float and self.operator == '//':
             return f"floor({op1} / {op2})"
         elif self.truedivision or self.cdivision:
             if self.truedivision:

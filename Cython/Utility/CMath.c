@@ -40,6 +40,38 @@ static CYTHON_INLINE %(type)s __Pyx_div_%(type_name)s(%(type)s a, %(type)s b, in
 }
 
 
+/////////////// DivFloat.proto ///////////////
+
+static CYTHON_INLINE %(type)s __Pyx_div_%(type_name)s(%(type)s, %(type)s); /* proto */
+
+/////////////// DivFloat ///////////////
+
+static CYTHON_INLINE %(type)s __Pyx_div_%(type_name)s(%(type)s a, %(type)s b) {
+    %(type)s quotient = a / b;
+    %(type)s floordiv = floor%(math_h_modifier)s(quotient);
+    // If the rounded quotient is not integral, then there is no integer between it and the exact quotient.
+    if (likely(floordiv != quotient)) return floordiv;
+
+    // Otherwise, the exact quotient may be smaller, e.g. for "1.0 // 0.1", so we must look at the remainder.
+    // Adapted from CPython 3.14: floatobject.c / _float_div_mod()
+    %(type)s r = fmod%(math_h_modifier)s(a, b);
+    %(type)s div = (a - r) / b;
+    if (r != 0 && ((b < 0) != (r < 0))) {
+        div -= 1;
+    }
+    if (div != 0) {
+        // Snap the quotient to the nearest integral value.
+        floordiv = floor%(math_h_modifier)s(div);
+        if (div - floordiv > (%(type)s) 0.5) {
+            floordiv += 1;
+        }
+        return floordiv;
+    }
+    // The result is zero, use the sign of the true quotient.
+    return copysign%(math_h_modifier)s(0, quotient);
+}
+
+
 /////////////// ModInt.proto ///////////////
 
 static CYTHON_INLINE %(type)s __Pyx_mod_%(type_name)s(%(type)s, %(type)s, int b_is_constant); /* proto */
