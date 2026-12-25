@@ -553,3 +553,13 @@ def join_mult_seq(n):
         "a" + "".join(["x"] * 0),
         "a" + "".join(("x", "y") * n),
     )
+
+
+def negative_base_fractional_power():
+    """
+    >>> a, b, c = negative_base_fractional_power()
+    >>> print(f"{a:.2f} {b:.2f} {c:.2f}")
+    0.00+1.00j 1.41+1.41j 0.00+2.00j
+    """
+    # The results are complex numbers that must not end up in a float constant.
+    return (-1) ** 2.5, (-16) ** 0.25, 2 * (-1.0) ** 0.5

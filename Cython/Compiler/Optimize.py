@@ -4650,7 +4650,7 @@ class ConstantFolding(Visitor.VisitorTransform, SkipDeclarations):
         self._calculate_const(node)
         if node.constant_result is ExprNodes.not_a_constant:
             return node
-        if isinstance(node.constant_result, float):
+        if isinstance(node.constant_result, (float, complex)):
             return node
         operand1, operand2 = node.operand1, node.operand2
         if not operand1.is_literal or not operand2.is_literal:
