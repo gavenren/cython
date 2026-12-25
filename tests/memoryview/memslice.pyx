@@ -2578,3 +2578,45 @@ def test_local_in_generator_expression(a, initialize, execute_now):
         return any(ai > 3 for ai in a_view)
     else:
         return (ai > 3 for ai in a_view)
+
+
+@testcase
+def test_inferred_slice_types(int i):
+    """
+    >>> test_inferred_slice_types(1)
+    int[:, :, ::1]
+    int[:, ::1]
+    int[:, ::1]
+    int[:, :]
+    int[:, :, ::1]
+    int
+    (2, 3, 4)
+    """
+    cdef int[:, :, ::1] m = array((3, 3, 4), sizeof(int), 'i')
+    first_axis = m[i:, :]
+    index_1 = m[i]
+    index_2 = m[:, i]
+    index_3 = m[:, :, i]
+    # Used to be inferred as fully contiguous, which failed to compile.
+    with_step = m[::2]
+    item = m[i, i, i]
+    print(cython.typeof(first_axis))
+    print(cython.typeof(index_1))
+    print(cython.typeof(index_2))
+    print(cython.typeof(index_3))
+    print(cython.typeof(with_step))
+    print(cython.typeof(item))
+    return with_step.shape[0], with_step.shape[1], with_step.shape[2]
+
+@testcase
+def test_ellipsis_without_axes(int i, int j):
+    """
+    >>> test_ellipsis_without_axes(0, 1)
+    7
+    8
+    """
+    cdef int[:, ::1] m = array((2, 2), sizeof(int), 'i')
+    m[i, ..., j] = 7
+    print(m[i, ..., j])
+    m[i, ..., j] += 1
+    print(m[i, j, ...])

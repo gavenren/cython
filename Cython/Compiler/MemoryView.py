@@ -378,14 +378,16 @@ def unellipsify(indices, ndim):
 
     for index in indices:
         if isinstance(index, ExprNodes.EllipsisNode):
-            have_slices = True
             full_slice = empty_slice(index.pos)
 
             if seen_ellipsis:
+                have_slices = True
                 result.append(full_slice)
             else:
                 nslices = ndim - n_indices + 1
-                result.extend([full_slice] * nslices)
+                if nslices > 0:
+                    have_slices = True
+                    result.extend([full_slice] * nslices)
                 seen_ellipsis = True
         else:
             have_slices = have_slices or index.is_slice or index.is_none

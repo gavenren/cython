@@ -4323,8 +4323,34 @@ class IndexNode(_IndexingBaseNode):
     def type_dependencies(self, env):
         return self.base.type_dependencies(env) + self.index.type_dependencies(env)
 
+    def infer_memoryviewslice_type(self, env, base_type):
+        # Keep this in sync with MemoryViewIndexNode.analyse_types().
+        indices = self.index.args if self.index.is_sequence_constructor else [self.index]
+        if len(indices) > base_type.ndim:
+            return py_object_type
+
+        axes = []
+        for index, (access, packing) in zip(indices, base_type.axes):
+            if index.is_slice:
+                axes.append((access, packing if index.step.is_none else 'strided'))
+            elif not isinstance(index, IntNode):
+                index_type = index.infer_type(env)
+                if not index_type or not index_type.is_int:
+                    # Python object, ellipsis or new axis
+                    return py_object_type
+
+        axes += base_type.axes[len(indices):]
+        if not axes:
+            return base_type.dtype
+        if axes == base_type.axes:
+            return base_type
+        return PyrexTypes.MemoryViewSliceType(base_type.dtype, axes)
+
     def infer_type(self, env):
         base_type = self.base.infer_type(env)
+        if base_type.is_memoryviewslice:
+            return self.infer_memoryviewslice_type(env, base_type)
+
         if self.index.is_slice:
             # slicing!
             if base_type.is_string:
@@ -4339,8 +4365,6 @@ class IndexNode(_IndexingBaseNode):
                 return base_type.get_container_type()
             elif base_type.is_builtin_sequence:
                 # slicing these returns the same type
-                return base_type
-            elif base_type.is_memoryviewslice:
                 return base_type
             else:
                 # TODO: Handle buffers (hopefully without too much redundancy).
@@ -4384,23 +4408,6 @@ class IndexNode(_IndexingBaseNode):
                 item_types = set(base_type.components)
                 if len(item_types) == 1:
                     return item_types.pop()
-            elif base_type.is_memoryviewslice:
-                if base_type.ndim == 0:
-                    pass  # probably an error, but definitely don't know what to do - return pyobject for now
-                if base_type.ndim == 1:
-                    return base_type.dtype
-                else:
-                    return PyrexTypes.MemoryViewSliceType(base_type.dtype, base_type.axes[1:])
-
-        if self.index.is_sequence_constructor and base_type.is_memoryviewslice:
-            inferred_type = base_type
-            for a in self.index.args:
-                if not inferred_type.is_memoryviewslice:
-                    break  # something's gone wrong
-                inferred_type = IndexNode(self.pos, base=ExprNode(self.base.pos, type=inferred_type),
-                                          index=a).infer_type(env)
-            else:
-                return inferred_type
 
         if base_type.is_cpp_class:
             class FakeOperand:
